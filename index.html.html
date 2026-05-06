@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIS — Prototipo Interactivo</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{--red:#C8102E;--dark:#0D0D0D;--grey:#1A1A1A;--border:#222;--silver:#9A9A9A;--white:#F5F5F5;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:#0D0D0D;font-family:'DM Sans',sans-serif;color:var(--white);overflow-x:hidden;}
+
+  /* Layout */
+  .prototype-wrap{display:flex;min-height:100vh;gap:0;}
+  .sidebar{width:280px;min-width:280px;background:#111;border-right:1px solid var(--border);padding:32px 24px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:8px;overflow-y:auto;}
+  .main{flex:1;display:flex;flex-direction:column;align-items:center;padding:40px 24px;min-height:100vh;}
+
+  /* Sidebar */
+  .sidebar-logo{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:4px;color:var(--white);margin-bottom:8px;}
+  .sidebar-sub{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--red);text-transform:uppercase;margin-bottom:24px;}
+  .sidebar-section{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:3px;color:#333;text-transform:uppercase;margin:16px 0 8px;padding-left:4px;}
+  .nav-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;border:none;background:transparent;color:#555;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;width:100%;text-align:left;transition:all 0.15s;}
+  .nav-btn:hover{background:#1A1A1A;color:#CCC;}
+  .nav-btn.active{background:rgba(200,16,46,0.12);border:1px solid rgba(200,16,46,0.25);color:var(--red);}
+  .nav-icon{width:16px;height:16px;flex-shrink:0;}
+  .nav-badge{margin-left:auto;font-family:'Space Mono',monospace;font-size:9px;background:var(--red);color:#fff;padding:2px 6px;border-radius:4px;}
+
+  /* Phone frame */
+  .phone-stage{display:flex;gap:48px;align-items:flex-start;justify-content:center;flex-wrap:wrap;width:100%;max-width:900px;}
+  .phone-container{display:flex;flex-direction:column;align-items:center;gap:16px;}
+  .phone-title{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;color:var(--white);}
+  .phone-desc{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;color:#444;text-transform:uppercase;text-align:center;max-width:220px;}
+
+  .phone{width:260px;height:520px;background:#0D0D0D;border-radius:40px;border:3px solid #2A2A2A;position:relative;overflow:hidden;box-shadow:0 0 0 1px #000,0 32px 80px rgba(0,0,0,0.8);}
+  .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:90px;height:24px;background:#0D0D0D;border-radius:0 0 16px 16px;z-index:20;}
+  .status-bar{position:absolute;top:0;left:0;right:0;height:32px;display:flex;justify-content:space-between;align-items:center;padding:8px 20px 0;z-index:15;}
+  .status-time{font-family:'Space Mono',monospace;font-size:10px;color:var(--white);}
+  .status-icons{display:flex;gap:4px;align-items:center;}
+  .status-dot{width:6px;height:6px;border-radius:50%;background:#CCC;}
+
+  /* SCREENS */
+  .screen{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity 0.2s;pointer-events:none;}
+  .screen.active{opacity:1;pointer-events:all;}
+
+  /* Shared screen layout */
+  .sc{background:#0D0D0D;position:absolute;inset:0;padding:36px 16px 72px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;scrollbar-width:none;}
+  .sc::-webkit-scrollbar{display:none;}
+  .topbar{display:flex;justify-content:space-between;align-items:center;padding:4px 0 8px;border-bottom:1px solid #1A1A1A;}
+  .topbar-title{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;color:var(--white);}
+  .topbar-badge{font-family:'Space Mono',monospace;font-size:8px;background:rgba(200,16,46,0.15);border:1px solid rgba(200,16,46,0.3);color:var(--red);padding:3px 8px;border-radius:4px;letter-spacing:2px;}
+
+  /* Cards */
+  .card{background:#161616;border:1px solid #1E1E1E;border-radius:12px;padding:12px;}
+  .card-mini{background:#1A1A1A;border:1px solid #222;border-radius:10px;padding:10px;}
+
+  /* Stat row */
+  .stat-row{display:flex;gap:8px;}
+  .stat{flex:1;background:#1A1A1A;border:1px solid #222;border-radius:10px;padding:10px;}
+  .stat-val{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--white);letter-spacing:1px;}
+  .stat-val.accent{color:var(--red);}
+  .stat-lbl{font-size:8px;color:#444;letter-spacing:2px;text-transform:uppercase;margin-top:2px;}
+
+  /* Chart */
+  .chart{background:#111;border:1px solid #1A1A1A;border-radius:10px;padding:10px;}
+  .chart-label{font-size:8px;color:#444;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+  .bars{display:flex;align-items:flex-end;gap:4px;height:60px;}
+  .b{flex:1;background:#2A2A2A;border-radius:2px 2px 0 0;}
+  .b.h{background:var(--red);}
+  .b.m{background:#4A1520;}
+
+  /* Feed */
+  .post{background:#161616;border:1px solid #1E1E1E;border-radius:12px;overflow:hidden;}
+  .post-header{padding:10px 12px;display:flex;align-items:center;gap:8px;}
+  .av{width:30px;height:30px;border-radius:50%;background:#2A2A2A;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#777;flex-shrink:0;}
+  .av.red{background:rgba(200,16,46,0.15);color:var(--red);}
+  .post-meta{flex:1;}
+  .post-user{font-size:11px;font-weight:600;color:#CCC;}
+  .post-time{font-size:9px;color:#444;margin-top:1px;}
+  .post-body{background:#111;padding:10px 12px;border-top:1px solid #1A1A1A;}
+  .post-pr{font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--white);letter-spacing:1px;}
+  .post-note{font-size:9px;color:#555;margin-top:2px;line-height:1.5;}
+  .post-tags{display:flex;gap:4px;margin-top:6px;}
+  .tag{background:#1A1A1A;border-radius:4px;padding:2px 7px;font-size:7px;color:#444;font-family:'Space Mono',monospace;letter-spacing:1px;}
+  .post-footer{padding:8px 12px;display:flex;gap:14px;}
+  .react{font-size:9px;color:#444;}
+
+  /* Exercise log */
+  .ex-item{background:#1A1A1A;border-radius:10px;padding:10px 12px;border-left:2px solid var(--red);}
+  .ex-item.pending{border-left-color:#2A2A2A;}
+  .ex-name{font-size:10px;font-weight:600;color:#CCC;text-transform:uppercase;letter-spacing:1px;}
+  .sets{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;}
+  .set{background:#252525;border-radius:4px;padding:3px 7px;font-family:'Space Mono',monospace;font-size:8px;color:#666;}
+  .set.ok{background:rgba(200,16,46,0.15);color:var(--red);border:1px solid rgba(200,16,46,0.25);}
+  .add-set{background:var(--red);border-radius:10px;padding:10px;text-align:center;cursor:pointer;}
+  .add-set-txt{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:2px;color:#fff;}
+
+  /* Rankings */
+  .rank-item{background:#1A1A1A;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:10px;}
+  .rank-item.me{background:#1A0A0A;border:1px solid rgba(200,16,46,0.2);}
+  .rank-pos{font-family:'Bebas Neue',sans-serif;font-size:18px;width:20px;text-align:center;}
+  .rank-pos.g{color:#FFD700;} .rank-pos.s{color:#C0C0C0;} .rank-pos.b{color:#CD7F32;}
+  .rank-kg{font-family:'Space Mono',monospace;font-size:10px;color:var(--silver);}
+  .rank-name{flex:1;font-size:10px;font-weight:600;color:#CCC;}
+  .rank-name.me{color:var(--red);}
+
+  /* Bottom nav */
+  .bnav{position:absolute;bottom:0;left:0;right:0;height:60px;background:#0F0F0F;border-top:1px solid #1A1A1A;display:flex;align-items:center;justify-content:space-around;padding:0 8px 6px;z-index:20;}
+  .bnav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 8px;border-radius:6px;border:none;background:transparent;}
+  .bnav-line{width:20px;height:2px;border-radius:1px;background:#2A2A2A;}
+  .bnav-lbl{font-size:7px;color:#333;letter-spacing:1px;text-transform:uppercase;font-family:'Space Mono',monospace;}
+  .bnav-btn.active .bnav-line{background:var(--red);}
+  .bnav-btn.active .bnav-lbl{color:var(--red);}
+
+  /* Tab selector */
+  .tab-row{display:flex;gap:4px;}
+  .tab{flex:1;background:#1A1A1A;border:1px solid #222;border-radius:4px;padding:6px;text-align:center;font-family:'Space Mono',monospace;font-size:9px;color:#444;cursor:pointer;letter-spacing:1px;}
+  .tab.active{background:rgba(200,16,46,0.12);border-color:rgba(200,16,46,0.3);color:var(--red);}
+
+  /* Progress bar */
+  .prog-track{background:#1A1A1A;border-radius:4px;height:4px;overflow:hidden;margin:4px 0;}
+  .prog-fill{height:100%;background:var(--red);border-radius:4px;}
+
+  /* Reto card */
+  .reto{background:linear-gradient(135deg,#1A0A0A 0%,#1A1A1A 100%);border:1px solid rgba(200,16,46,0.2);border-radius:12px;padding:14px;}
+  .reto-title{font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:2px;color:var(--white);}
+  .reto-sub{font-size:9px;color:#555;margin:3px 0 8px;line-height:1.5;}
+  .reto-row{display:flex;justify-content:space-between;align-items:center;}
+  .reto-progress{font-family:'Space Mono',monospace;font-size:10px;color:var(--red);}
+  .reto-days{font-size:9px;color:#333;}
+
+  /* Info panels */
+  .info-section{background:#111;border:1px solid #1A1A1A;border-radius:12px;padding:20px;margin-top:24px;max-width:320px;width:100%;}
+  .info-title{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;color:var(--white);margin-bottom:12px;}
+  .info-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1A1A1A;font-size:13px;}
+  .info-row:last-child{border-bottom:none;}
+  .info-key{color:#555;}
+  .info-val{color:var(--white);font-weight:500;}
+  .info-val.green{color:#2A9D52;}
+  .info-val.red{color:var(--red);}
+</style>
+</head>
+<body>
+
+<div class="prototype-wrap">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">VIS</div>
+    <div class="sidebar-sub">Prototipo Interactivo</div>
+    
+    <div class="sidebar-section">Pantallas</div>
+    <button class="nav-btn active" onclick="showScreen('dashboard')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
+      Dashboard
+    </button>
+    <button class="nav-btn" onclick="showScreen('log')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Registrar entreno
+    </button>
+    <button class="nav-btn" onclick="showScreen('progress')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M2 12l4-4 3 3 5-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Mi progresión
+    </button>
+    <button class="nav-btn" onclick="showScreen('ranking')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M8 2l1.5 3 3.5.5-2.5 2.5.5 3.5L8 10l-3 1.5.5-3.5L3 5.5l3.5-.5L8 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      Rankings <span class="nav-badge">LIVE</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('community')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><circle cx="5" cy="5" r="2.5" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="5" r="2.5" stroke="currentColor" stroke-width="1.5"/><path d="M1 13c0-2 2-3.5 4-3.5s4 1.5 4 3.5M8 13c0-1.5 1.5-3 3-3s3 1.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Comunidad
+    </button>
+    <button class="nav-btn" onclick="showScreen('premium')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none"><path d="M8 1l1.8 3.6L14 5.4l-3 3 .6 4.3L8 10.8l-3.6 1.9.6-4.3-3-3 4.2-.8L8 1z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      Premium
+    </button>
+
+    <div class="sidebar-section" style="margin-top:auto;">Info</div>
+    <div style="background:#111;border:1px solid #1A1A1A;border-radius:8px;padding:12px;">
+      <div style="font-size:11px;color:#555;line-height:1.7;">Haz clic en los botones de la barra de navegación inferior del móvil o usa este panel para navegar entre pantallas.</div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="phone-stage">
+      <div class="phone-container" id="phoneContainer">
+        <div class="phone-title" id="screenTitle">DASHBOARD</div>
+        <div class="phone" id="mainPhone">
+          <div class="notch"></div>
+          <div class="status-bar">
+            <span class="status-time">9:41</span>
+            <div class="status-icons"><div class="status-dot"></div><div class="status-dot"></div><div class="status-dot"></div></div>
+          </div>
+
+          <!-- SCREEN: DASHBOARD -->
+          <div class="screen active" id="s-dashboard">
+            <div class="sc">
+              <div class="topbar">
+                <div>
+                  <div style="font-size:9px;color:#444;letter-spacing:2px;text-transform:uppercase;">BUENOS DÍAS</div>
+                  <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;color:var(--white);">MARCOS P.</div>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <div style="width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 6px rgba(200,16,46,0.6);"></div>
+                  <div class="av red" style="width:32px;height:32px;font-size:11px;">MP</div>
+                </div>
+              </div>
+              <div class="stat-row">
+                <div class="stat"><div class="stat-val accent">8.450</div><div class="stat-lbl">KG Semana</div></div>
+                <div class="stat"><div class="stat-val">128</div><div class="stat-lbl">Sesiones</div></div>
+                <div class="stat"><div class="stat-val accent">#3</div><div class="stat-lbl">Ranking</div></div>
+              </div>
+              <div class="chart">
+                <div class="chart-label">Banca — Últimas 7 sesiones (kg)</div>
+                <div class="bars">
+                  <div class="b" style="height:38%;"></div>
+                  <div class="b m" style="height:48%;"></div>
+                  <div class="b" style="height:55%;"></div>
+                  <div class="b m" style="height:62%;"></div>
+                  <div class="b" style="height:68%;"></div>
+                  <div class="b m" style="height:75%;"></div>
+                  <div class="b h" style="height:90%;"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;margin-top:4px;">
+                  <div style="font-size:7px;color:#333;font-family:'Space Mono',monospace;">Abr</div>
+                  <div style="font-size:7px;color:var(--red);font-family:'Space Mono',monospace;">HOY 92kg</div>
+                </div>
+              </div>
+              <div class="reto">
+                <div class="reto-title">RETO MAYO — VOLUMEN</div>
+                <div class="reto-sub">Acumula 50.000 kg este mes con la comunidad VIS</div>
+                <div class="prog-track"><div class="prog-fill" style="width:68%;"></div></div>
+                <div class="reto-row">
+                  <div class="reto-progress">34.000 / 50.000 kg</div>
+                  <div class="reto-days">12 días</div>
+                </div>
+              </div>
+              <div class="post">
+                <div class="post-header">
+                  <div class="av red">LF</div>
+                  <div class="post-meta">
+                    <div class="post-user">lauuufit</div>
+                    <div class="post-time">Hace 14 min</div>
+                  </div>
+                </div>
+                <div class="post-body">
+                  <div class="post-pr">HIP THRUST 130 KG × 6</div>
+                  <div class="post-note">PR personal 🔥 La app me ayudó a ver que llevaba 3 semanas estancada en 120.</div>
+                </div>
+                <div class="post-footer"><div class="react">❤ 48</div><div class="react">💬 12</div></div>
+              </div>
+            </div>
+            <div class="bnav">
+              <button class="bnav-btn active" onclick="showScreen('dashboard')"><div class="bnav-line"></div><div class="bnav-lbl">HOME</div></button>
+              <button class="bnav-btn" onclick="showScreen('log')"><div class="bnav-line"></div><div class="bnav-lbl">LOG</div></button>
+              <button class="bnav-btn" onclick="showScreen('ranking')"><div class="bnav-line"></div><div class="bnav-lbl">RANK</div></button>
+              <button class="bnav-btn" onclick="showScreen('community')"><div class="bnav-line"></div><div class="bnav-lbl">FEED</div></button>
+              <button class="bnav-btn" onclick="showScreen('progress')"><div class="bnav-line"></div><div class="bnav-lbl">YO</div></button>
+            </div>
+          </div>
+
+          <!-- SCREEN: LOG -->
+          <div class="screen" id="s-log">
+            <div class="sc">
+              <div class="topbar">
+                <div class="topbar-title">REGISTRAR</div>
+                <div class="topbar-badge">EN CURSO</div>
+              </div>
+              <div style="font-size:8px;color:#333;letter-spacing:2px;text-transform:uppercase;margin:4px 0;">MIÉ 7 MAY · PECHO + TRÍCEPS</div>
+              <div class="ex-item">
+                <div class="ex-name">Press Banca</div>
+                <div class="sets">
+                  <div class="set ok">80×5</div><div class="set ok">85×4</div><div class="set ok">90×3</div><div class="set">95×?</div>
+                </div>
+              </div>
+              <div class="ex-item" style="border-left-color:#2A2A2A;">
+                <div class="ex-name" style="color:#555;">Press Inclinado</div>
+                <div class="sets"><div class="set">70×8</div><div class="set">70×8</div><div class="set">70×8</div></div>
+              </div>
+              <div class="ex-item" style="border-left-color:#2A2A2A;">
+                <div class="ex-name" style="color:#555;">Fondos lastrados</div>
+                <div class="sets"><div class="set">+20×10</div><div class="set">+20×8</div></div>
+              </div>
+              <div class="add-set"><div class="add-set-txt">+ AÑADIR EJERCICIO</div></div>
+              <div class="stat-row">
+                <div class="stat"><div class="stat-val">43'</div><div class="stat-lbl">Tiempo</div></div>
+                <div class="stat"><div class="stat-val accent">1.640</div><div class="stat-lbl">KG Vol.</div></div>
+                <div class="stat"><div class="stat-val">12</div><div class="stat-lbl">Series</div></div>
+              </div>
+            </div>
+            <div class="bnav">
+              <button class="bnav-btn" onclick="showScreen('dashboard')"><div class="bnav-line"></div><div class="bnav-lbl">HOME</div></button>
+              <button class="bnav-btn active"><div class="bnav-line"></div><div class="bnav-lbl">LOG</div></button>
+              <button class="bnav-btn" onclick="showScreen('ranking')"><div class="bnav-line"></div><div class="bnav-lbl">RANK</div></button>
+              <button class="bnav-btn" onclick="showScreen('community')"><div class="bnav-line"></div><div class="bnav-lbl">FEED</div></button>
+              <button class="bnav-btn" onclick="showScreen('progress')"><div class="bnav-line"></div><div class="bnav-lbl">YO</div></button>
+            </div>
+          </div>
+
+          <!-- SCREEN: PROGRESS -->
+          <div class="screen" id="s-progress">
+            <div class="sc">
+              <div class="topbar">
+                <div class="topbar-title">MI PROGRESIÓN</div>
+              </div>
+              <div class="tab-row">
+                <div class="tab active">Banca</div>
+                <div class="tab">Squat</div>
+                <div class="tab">Muerto</div>
+              </div>
+              <div class="chart" style="padding:14px;">
+                <div class="chart-label">Press Banca — Máximo histórico (kg)</div>
+                <div class="bars" style="height:80px;">
+                  <div class="b" style="height:50%;"></div>
+                  <div class="b m" style="height:58%;"></div>
+                  <div class="b" style="height:62%;"></div>
+                  <div class="b m" style="height:68%;"></div>
+                  <div class="b" style="height:73%;"></div>
+                  <div class="b m" style="height:78%;"></div>
+                  <div class="b h" style="height:90%;"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;margin-top:6px;">
+                  <div style="font-size:7px;color:#333;font-family:'Space Mono',monospace;">Nov</div>
+                  <div style="font-size:7px;color:#333;font-family:'Space Mono',monospace;">Dic</div>
+                  <div style="font-size:7px;color:#333;font-family:'Space Mono',monospace;">Ene</div>
+                  <div style="font-size:7px;color:#333;font-family:'Space Mono',monospace;">Feb</div>
+                  <div style="font-size:7px;color:#333;font-family:'Space Mono',monospace;">Mar</div>
+                  <div style="font-size:7px;color:#333;font-family:'Space Mono',monospace;">Abr</div>
+                  <div style="font-size:7px;color:var(--red);font-family:'Space Mono',monospace;">May</div>
+                </div>
+              </div>
+              <div class="stat-row">
+                <div class="stat"><div class="stat-val accent">92</div><div class="stat-lbl">PR actual kg</div></div>
+                <div class="stat"><div class="stat-val" style="color:#2A9D52;">+22</div><div class="stat-lbl">Mejora kg</div></div>
+              </div>
+              <div class="card">
+                <div style="font-size:8px;color:#444;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;">Estimación 1RM</div>
+                <div style="font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--white);letter-spacing:1px;">115 KG</div>
+                <div style="font-size:9px;color:#555;margin-top:2px;">Basado en 92kg × 3 reps (Epley)</div>
+                <div class="prog-track" style="margin-top:8px;"><div class="prog-fill" style="width:80%;"></div></div>
+                <div style="display:flex;justify-content:space-between;font-size:7px;color:#333;font-family:'Space Mono',monospace;margin-top:3px;"><span>70 kg inicio</span><span>Objetivo: 130 kg</span></div>
+              </div>
+              <div class="card">
+                <div style="font-size:8px;color:#444;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;">Últimas 4 sesiones</div>
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  <div style="display:flex;justify-content:space-between;font-size:10px;padding:4px 0;border-bottom:1px solid #1A1A1A;"><span style="color:#777;">Hace 7 días</span><span style="color:var(--white);font-family:'Space Mono',monospace;">85×5, 90×3, 90×3</span></div>
+                  <div style="display:flex;justify-content:space-between;font-size:10px;padding:4px 0;border-bottom:1px solid #1A1A1A;"><span style="color:#777;">Hace 4 días</span><span style="color:var(--white);font-family:'Space Mono',monospace;">88×4, 92×3, 92×2</span></div>
+                  <div style="display:flex;justify-content:space-between;font-size:10px;padding:4px 0;"><span style="color:var(--red);">Hoy</span><span style="color:var(--red);font-family:'Space Mono',monospace;">92×3 ★ PR</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="bnav">
+              <button class="bnav-btn" onclick="showScreen('dashboard')"><div class="bnav-line"></div><div class="bnav-lbl">HOME</div></button>
+              <button class="bnav-btn" onclick="showScreen('log')"><div class="bnav-line"></div><div class="bnav-lbl">LOG</div></button>
+              <button class="bnav-btn" onclick="showScreen('ranking')"><div class="bnav-line"></div><div class="bnav-lbl">RANK</div></button>
+              <button class="bnav-btn" onclick="showScreen('community')"><div class="bnav-line"></div><div class="bnav-lbl">FEED</div></button>
+              <button class="bnav-btn active"><div class="bnav-line"></div><div class="bnav-lbl">YO</div></button>
+            </div>
+          </div>
+
+          <!-- SCREEN: RANKING -->
+          <div class="screen" id="s-ranking">
+            <div class="sc">
+              <div class="topbar">
+                <div class="topbar-title">RANKING</div>
+                <div class="topbar-badge">BANCA</div>
+              </div>
+              <div class="tab-row">
+                <div class="tab active">Banca</div>
+                <div class="tab">Squat</div>
+                <div class="tab">Muerto</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:5px;margin-top:4px;">
+                <div class="rank-item"><div class="rank-pos g">1</div><div class="av" style="background:#2A200A;color:#FFD700;width:26px;height:26px;font-size:9px;">BJ</div><div class="rank-name">borjasanfelix</div><div class="rank-kg">185 kg</div></div>
+                <div class="rank-item"><div class="rank-pos s">2</div><div class="av" style="width:26px;height:26px;font-size:9px;">CR</div><div class="rank-name">carlosR_fit</div><div class="rank-kg">172 kg</div></div>
+                <div class="rank-item me"><div class="rank-pos b">3</div><div class="av red" style="width:26px;height:26px;font-size:9px;">MP</div><div class="rank-name me">marcos_p ★ TÚ</div><div class="rank-kg" style="color:var(--red);">162 kg</div></div>
+                <div class="rank-item"><div class="rank-pos" style="color:#444;">4</div><div class="av" style="width:26px;height:26px;font-size:9px;">AL</div><div class="rank-name">alejandro_l</div><div class="rank-kg">158 kg</div></div>
+                <div class="rank-item"><div class="rank-pos" style="color:#444;">5</div><div class="av" style="width:26px;height:26px;font-size:9px;">JM</div><div class="rank-name">juanma_g</div><div class="rank-kg">155 kg</div></div>
+                <div class="rank-item"><div class="rank-pos" style="color:#333;">6</div><div class="av" style="width:26px;height:26px;font-size:9px;">PN</div><div class="rank-name" style="color:#444;">pikertrainer</div><div class="rank-kg" style="color:#333;">148 kg</div></div>
+              </div>
+              <div class="card" style="margin-top:4px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div style="font-size:9px;color:#444;">Tu posición este mes</div>
+                  <div style="display:flex;align-items:center;gap:8px;"><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:var(--white);">#3</div><div style="font-size:10px;color:#2A9D52;">▲ +2</div></div>
+                </div>
+                <div class="prog-track"><div class="prog-fill" style="width:78%;"></div></div>
+                <div style="font-size:9px;color:#333;margin-top:4px;">10 kg para alcanzar al #2 · 23 kg para el #1</div>
+              </div>
+            </div>
+            <div class="bnav">
+              <button class="bnav-btn" onclick="showScreen('dashboard')"><div class="bnav-line"></div><div class="bnav-lbl">HOME</div></button>
+              <button class="bnav-btn" onclick="showScreen('log')"><div class="bnav-line"></div><div class="bnav-lbl">LOG</div></button>
+              <button class="bnav-btn active"><div class="bnav-line"></div><div class="bnav-lbl">RANK</div></button>
+              <button class="bnav-btn" onclick="showScreen('community')"><div class="bnav-line"></div><div class="bnav-lbl">FEED</div></button>
+              <button class="bnav-btn" onclick="showScreen('progress')"><div class="bnav-line"></div><div class="bnav-lbl">YO</div></button>
+            </div>
+          </div>
+
+          <!-- SCREEN: COMMUNITY -->
+          <div class="screen" id="s-community">
+            <div class="sc">
+              <div class="topbar">
+                <div class="topbar-title">COMUNIDAD</div>
+                <div style="width:24px;height:24px;background:rgba(200,16,46,0.12);border-radius:50%;display:flex;align-items:center;justify-content:center;"><div style="width:8px;height:8px;border-radius:50%;background:var(--red);"></div></div>
+              </div>
+              <div class="post">
+                <div class="post-header"><div class="av red">LF</div><div class="post-meta"><div class="post-user">lauuufit</div><div class="post-time">Hace 14 min</div></div></div>
+                <div class="post-body"><div class="post-pr">HIP THRUST 130 KG × 6</div><div class="post-note">PR personal 🔥 La app me ayudó a ver que llevaba 3 semanas estancada en 120.</div><div class="post-tags"><div class="tag">GLÚTEO</div><div class="tag">PR</div><div class="tag">#DATOSVIS</div></div></div>
+                <div class="post-footer"><div class="react">❤ 48</div><div class="react">💬 12</div><div class="react">↗ 6</div></div>
+              </div>
+              <div class="post">
+                <div class="post-header"><div class="av">CB</div><div class="post-meta"><div class="post-user">corbacholife</div><div class="post-time">Hace 1h</div></div></div>
+                <div class="post-body"><div class="post-pr">RETO MAYO ✓ COMPLETADO</div><div class="post-note">50.000 kg de volumen en mayo. Los datos no mienten. #DatosReales</div><div class="post-tags"><div class="tag">RETO MAYO</div><div class="tag">META</div></div></div>
+                <div class="post-footer"><div class="react">❤ 124</div><div class="react">💬 31</div></div>
+              </div>
+              <div class="post">
+                <div class="post-header"><div class="av red">BS</div><div class="post-meta"><div class="post-user">borjasanfelix</div><div class="post-time">Hace 3h</div></div></div>
+                <div class="post-body"><div class="post-pr">PESO MUERTO 220 KG × 2</div><div class="post-note">Fuerza real. Sin trampa. 13 años de registro para llegar aquí.</div></div>
+                <div class="post-footer"><div class="react">❤ 892</div><div class="react">💬 77</div></div>
+              </div>
+            </div>
+            <div class="bnav">
+              <button class="bnav-btn" onclick="showScreen('dashboard')"><div class="bnav-line"></div><div class="bnav-lbl">HOME</div></button>
+              <button class="bnav-btn" onclick="showScreen('log')"><div class="bnav-line"></div><div class="bnav-lbl">LOG</div></button>
+              <button class="bnav-btn" onclick="showScreen('ranking')"><div class="bnav-line"></div><div class="bnav-lbl">RANK</div></button>
+              <button class="bnav-btn active"><div class="bnav-line"></div><div class="bnav-lbl">FEED</div></button>
+              <button class="bnav-btn" onclick="showScreen('progress')"><div class="bnav-line"></div><div class="bnav-lbl">YO</div></button>
+            </div>
+          </div>
+
+          <!-- SCREEN: PREMIUM -->
+          <div class="screen" id="s-premium">
+            <div class="sc">
+              <div class="topbar"><div class="topbar-title">PREMIUM</div><div style="font-family:'Space Mono',monospace;font-size:10px;color:var(--red);">4,99€/mes</div></div>
+              <div style="text-align:center;padding:12px 0;">
+                <div style="font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:2px;color:var(--white);">VIS PREMIUM</div>
+                <div style="font-size:11px;color:#555;margin-top:4px;">Fuerza sin límites</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#1A1A1A;border-radius:10px;">
+                  <div style="width:6px;height:6px;border-radius:50%;background:var(--red);flex-shrink:0;"></div>
+                  <div><div style="font-size:10px;font-weight:600;color:#CCC;">Estadísticas avanzadas</div><div style="font-size:9px;color:#444;margin-top:1px;">Volumen, intensidad, 1RM estimado, frecuencia</div></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#1A1A1A;border-radius:10px;">
+                  <div style="width:6px;height:6px;border-radius:50%;background:var(--red);flex-shrink:0;"></div>
+                  <div><div style="font-size:10px;font-weight:600;color:#CCC;">Rankings globales</div><div style="font-size:9px;color:#444;margin-top:1px;">Compite con usuarios de todo el mundo</div></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#1A1A1A;border-radius:10px;">
+                  <div style="width:6px;height:6px;border-radius:50%;background:var(--red);flex-shrink:0;"></div>
+                  <div><div style="font-size:10px;font-weight:600;color:#CCC;">Retos exclusivos</div><div style="font-size:9px;color:#444;margin-top:1px;">Acceso a competiciones y eventos VIS</div></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#1A1A1A;border-radius:10px;">
+                  <div style="width:6px;height:6px;border-radius:50%;background:var(--red);flex-shrink:0;"></div>
+                  <div><div style="font-size:10px;font-weight:600;color:#CCC;">Sin publicidad</div><div style="font-size:9px;color:#444;margin-top:1px;">Experiencia limpia y sin interrupciones</div></div>
+                </div>
+              </div>
+              <div style="background:var(--red);border-radius:12px;padding:14px;text-align:center;cursor:pointer;">
+                <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:3px;color:#fff;">ACTIVAR PREMIUM</div>
+                <div style="font-size:9px;color:rgba(255,255,255,0.6);margin-top:3px;">4,99 €/mes · Cancela cuando quieras</div>
+              </div>
+              <div style="text-align:center;padding:4px;">
+                <div style="font-size:9px;color:#333;">Versión gratuita siempre disponible</div>
+              </div>
+            </div>
+            <div class="bnav">
+              <button class="bnav-btn" onclick="showScreen('dashboard')"><div class="bnav-line"></div><div class="bnav-lbl">HOME</div></button>
+              <button class="bnav-btn" onclick="showScreen('log')"><div class="bnav-line"></div><div class="bnav-lbl">LOG</div></button>
+              <button class="bnav-btn" onclick="showScreen('ranking')"><div class="bnav-line"></div><div class="bnav-lbl">RANK</div></button>
+              <button class="bnav-btn" onclick="showScreen('community')"><div class="bnav-line"></div><div class="bnav-lbl">FEED</div></button>
+              <button class="bnav-btn" onclick="showScreen('progress')"><div class="bnav-line"></div><div class="bnav-lbl">YO</div></button>
+            </div>
+          </div>
+
+        </div><!-- end phone -->
+        <div class="phone-desc" id="screenDesc">Dashboard principal con métricas, gráfica de progresión y feed social</div>
+      </div>
+
+      <!-- Info panel -->
+      <div style="display:flex;flex-direction:column;gap:16px;max-width:280px;width:100%;">
+        <div class="info-section">
+          <div class="info-title">PANTALLA ACTIVA</div>
+          <div class="info-row"><div class="info-key">Vista</div><div class="info-val" id="infoName">Dashboard</div></div>
+          <div class="info-row"><div class="info-key">Usuario</div><div class="info-val">Marcos P. (free)</div></div>
+          <div class="info-row"><div class="info-key">Ranking</div><div class="info-val red">#3 Banca</div></div>
+          <div class="info-row"><div class="info-key">Premium</div><div class="info-val">No activo</div></div>
+        </div>
+        <div class="info-section">
+          <div class="info-title">FLUJOS PRINCIPALES</div>
+          <div class="info-row"><div class="info-key">Onboarding</div><div class="info-val green">→ Dashboard</div></div>
+          <div class="info-row"><div class="info-key">Log entreno</div><div class="info-val green">→ Publicar</div></div>
+          <div class="info-row"><div class="info-key">Ver ranking</div><div class="info-val green">→ Motivar</div></div>
+          <div class="info-row"><div class="info-key">Upgrade</div><div class="info-val green">→ Premium</div></div>
+        </div>
+        <div class="info-section">
+          <div class="info-title">TECNOLOGÍA</div>
+          <div class="info-row"><div class="info-key">Frontend</div><div class="info-val">React Native</div></div>
+          <div class="info-row"><div class="info-key">Backend</div><div class="info-val">Node.js + AWS</div></div>
+          <div class="info-row"><div class="info-key">DB</div><div class="info-val">PostgreSQL</div></div>
+          <div class="info-row"><div class="info-key">Pagos</div><div class="info-val">Stripe / RC</div></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+const screens={dashboard:{title:'DASHBOARD',desc:'Dashboard principal con métricas, gráfica de progresión y feed social'},log:{title:'REGISTRAR ENTRENO',desc:'Registro detallado de ejercicios, series, repeticiones y cargas'},progress:{title:'MI PROGRESIÓN',desc:'Análisis de evolución con gráficas históricas y estimación 1RM'},ranking:{title:'RANKINGS',desc:'Clasificación global por ejercicio con posición en tiempo real'},community:{title:'COMUNIDAD',desc:'Feed social con publicaciones, PRs y retos completados de la comunidad'},premium:{title:'VIS PREMIUM',desc:'Plan de suscripción con estadísticas avanzadas y acceso exclusivo'}};
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s-'+id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  event&&event.currentTarget&&event.currentTarget.classList.add('active');
+  const s=screens[id];
+  document.getElementById('screenTitle').textContent=s.title;
+  document.getElementById('screenDesc').textContent=s.desc;
+  document.getElementById('infoName').textContent=s.title.charAt(0)+s.title.slice(1).toLowerCase().split(' ')[0];
+}
+</script>
+</body>
+</html>
